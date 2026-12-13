@@ -16,6 +16,7 @@ pipeline {
 
         REMOTE_DIR = "/home/ec2-user/deploy" // Spring 서버 배포 경로
         SSH_CREDENTIALS_ID = "b523128f-aae0-4b14-b747-07214e338135"
+        SECRET_FILE_ID = "f78bb956-166c-43e0-8d1f-8ea22ae5beb7"
     }
 
     stages {
@@ -35,6 +36,22 @@ pipeline {
         stage('Prepare Jar') {
             steps {
                 sh 'cp target/demo-0.0.1-SNAPSHOT.jar ${JAR_FILE_NAME}'
+            }
+        }
+
+        stage('Inject Spring Config (Secret File)') {
+            steps {
+                withCredentials([
+                    file(
+                        credentialsId: env.SECRET_FILE_ID,
+                        variable: 'SPRING_CONFIG_FILE'
+                    )
+                ]) {
+                    sh """
+                        echo "[INFO] Using secret file: \$SPRING_CONFIG_FILE"
+                        install -m 600 \$SPRING_CONFIG_FILE ./application-prod.properties
+                    """
+                }
             }
         }
 
